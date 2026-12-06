@@ -21,14 +21,18 @@ public final class ProjectCatalog {
     }
     public static final class VersionFile {
         public final String projectId, versionId, versionNumber, fileName, downloadUrl, sha256;
-        VersionFile(String p,String id,String version,String name,String url,String hash) {
-            projectId=p; versionId=id; versionNumber=version; fileName=name; downloadUrl=url; sha256=hash;
+        public final List<String> gameVersions, loaders;
+        public final boolean primary;
+        VersionFile(String p,String id,String version,String name,String url,String hash,
+                    List<String> games,List<String> loaderList,boolean isPrimary) {
+            projectId=p; versionId=id; versionNumber=version; fileName=name; downloadUrl=url;
+            sha256=hash; gameVersions=games; loaders=loaderList; primary=isPrimary;
         }
     }
 
     private ProjectCatalog() {}
 
-    public static List<Project> search(String query, String projectType, String gameVersion, String loader) throws Exception {
+    public static List<Project> search(String query,String projectType,String gameVersion,String loader) throws Exception {
         StringBuilder address=new StringBuilder("https://api.modrinth.com/v2/search?query=")
                 .append(URLEncoder.encode(query,"UTF-8"));
         JSONArray facets=new JSONArray();
@@ -49,16 +53,24 @@ public final class ProjectCatalog {
         ArrayList<VersionFile> out=new ArrayList<>();
         for(int i=0;i<versions.length();i++) {
             JSONObject v=versions.getJSONObject(i);
+            List<String> games=strings(v.optJSONArray("game_versions"));
+            List<String> loaders=strings(v.optJSONArray("loaders"));
             JSONArray files=v.optJSONArray("files");
             if(files==null) continue;
             for(int j=0;j<files.length();j++) {
                 JSONObject f=files.getJSONObject(j);
                 JSONObject hashes=f.optJSONObject("hashes");
                 out.add(new VersionFile(projectId,v.optString("id"),v.optString("version_number"),
-                        f.optString("filename"),f.optString("url"),
-                        hashes==null?"":hashes.optString("sha256")));
+                        f.optString("filename"),f.optString("url"),hashes==null?"":hashes.optString("sha256"),
+                        games,loaders,f.optBoolean("primary")));
             }
         }
+        return out;
+    }
+
+    private static List<String> strings(JSONArray array) {
+        ArrayList<String> out=new ArrayList<>();
+        if(array!=null) for(int i=0;i<array.length();i++) out.add(array.optString(i));
         return out;
     }
 
