@@ -33,6 +33,7 @@
 
 ## Add-ons
 - Modrinth public API without user API key where possible
+- CurseForge official Minecraft catalogue API (game ID 432); approved API key is required and must be supplied by the app owner/user, stored encrypted with Android Keystore. Do not embed a shared secret in the public APK.
 - CurseForge search through its official API or another explicitly permitted official access method; verify Minecraft game, edition, version, loader and file compatibility
 - Per-server plugins/mods/add-ons folders
 - Import user-selected .mcaddon/.mcpack using Android Storage Access Framework
