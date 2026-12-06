@@ -21,6 +21,8 @@ public final class ServerProcessManager {
             throw new IllegalStateException("Server JAR is not installed");
         if (workingDirectory == null || !workingDirectory.isDirectory())
             throw new IllegalStateException("Server directory is missing");
+        if (!EulaManager.isAccepted(workingDirectory))
+            throw new SecurityException("The user must explicitly accept the Minecraft EULA before starting this server.");
         if (maxMemory == null || !maxMemory.matches("[0-9]+[MG]"))
             throw new IllegalArgumentException("Memory value must look like 512M or 2G");
 
