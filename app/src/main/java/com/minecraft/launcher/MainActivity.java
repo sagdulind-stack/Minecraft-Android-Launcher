@@ -14,6 +14,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.minecraft.launcher.core.addons.AddonImporter;
+import com.minecraft.launcher.core.addons.ModrinthInstaller;
+import com.minecraft.launcher.core.download.ProjectCatalog;
 import com.minecraft.launcher.core.engines.EngineCatalog;
 import com.minecraft.launcher.core.performance.DeviceResourceMonitor;
 import com.minecraft.launcher.core.runtime.RuntimeCompatibility;
@@ -145,7 +147,8 @@ public class MainActivity extends Activity {
                 card("Загрузчик", "HTTPS, временный .part-файл и SHA-256-проверка реализованы в сервисном модуле. Каталог конкретных сборок и проверка издательских метаданных ещё требуют подключения.");
                 break;
             case "Дополнения":
-                card("Modrinth", "Подключён публичный API поиска проектов и версий без пользовательского API-ключа. Установка ещё требует выбора совместимой версии и типа сервера.");
+                card("Modrinth", "Поиск проектов и установка подходящих файлов без пользовательского API-ключа. Совместимость проверяется по версии Minecraft и загрузчику.");
+                action("Найти мод или плагин на Modrinth", this::showModrinthSearch);
                 action("Импортировать дополнение в сервер", this::chooseAddonTarget);
                 card("Marketplace", "Экспериментальная схема ограничена доступными пользователю и разрешёнными для переноса файлами. Закрытое хранилище Minecraft и DRM не обходятся.");
                 break;
@@ -159,6 +162,67 @@ public class MainActivity extends Activity {
                 card("О приложении", "Minecraft Android Launcher BETA · Android / Java.");
                 card("Безопасность", "Пароли Microsoft не запрашиваются и не сохраняются. Импорт файлов выполняется через системный выбор документов.");
         }
+    }
+
+    private void showModrinthSearch() {
+        List<ServerProfile> profiles=serverRepository.all();
+        if(profiles.isEmpty()) {
+            Toast.makeText(this,"Сначала создай серверный профиль",Toast.LENGTH_LONG).show(); return;
+        }
+        String[] names=new String[profiles.size()];
+        for(int i=0;i<profiles.size();i++) names[i]=profiles.get(i).name+" · "+profiles.get(i).minecraftVersion;
+        new AlertDialog.Builder(this).setTitle("Для какого сервера искать?")
+                .setItems(names,(dialog,index)->promptModrinthQuery(profiles.get(index))).show();
+    }
+
+    private void promptModrinthQuery(ServerProfile profile) {
+        EditText query=new EditText(this); query.setHint("Например: WorldEdit, Sodium, minimap");
+        new AlertDialog.Builder(this).setTitle("Поиск на Modrinth").setView(query)
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Найти",(dialog,which)->{
+                    String term=query.getText().toString().trim();
+                    if(term.isEmpty()) return;
+                    Toast.makeText(this,"Ищу на Modrinth…",Toast.LENGTH_SHORT).show();
+                    io.execute(()->{
+                        try {
+                            List<ProjectCatalog.Project> results=ProjectCatalog.search(term,null,profile.minecraftVersion,profile.engineId);
+                            java.util.ArrayList<ProjectCatalog.Project> installable=new java.util.ArrayList<>();
+                            for(ProjectCatalog.Project p:results) {
+                                if("mod".equals(p.projectType)||"plugin".equals(p.projectType)
+                                        ||"resourcepack".equals(p.projectType)||"datapack".equals(p.projectType))
+                                    installable.add(p);
+                            }
+                            runOnUiThread(()->{
+                                if(installable.isEmpty()) {
+                                    Toast.makeText(this,"Совместимые проекты не найдены",Toast.LENGTH_LONG).show(); return;
+                                }
+                                int count=Math.min(installable.size(),12);
+                                String[] labels=new String[count];
+                                for(int i=0;i<count;i++) labels[i]=installable.get(i).title+" · "+installable.get(i).projectType;
+                                new AlertDialog.Builder(this).setTitle("Результаты Modrinth")
+                                        .setItems(labels,(d,selected)->installModrinthProject(installable.get(selected),profile))
+                                        .setNegativeButton("Закрыть",null).show();
+                            });
+                        } catch(Exception e) {
+                            runOnUiThread(()->Toast.makeText(this,"Ошибка Modrinth: "+e.getMessage(),Toast.LENGTH_LONG).show());
+                        }
+                    });
+                }).show();
+    }
+
+    private void installModrinthProject(ProjectCatalog.Project project,ServerProfile profile) {
+        Toast.makeText(this,"Проверяю совместимые версии…",Toast.LENGTH_SHORT).show();
+        io.execute(()->{
+            try {
+                File saved=ModrinthInstaller.install(project.id,profile,project.projectType,serverStorage.directory(profile));
+                runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Дополнение установлено")
+                        .setMessage(project.title+"\\n"+saved.getAbsolutePath())
+                        .setPositiveButton("ОК",null).show());
+            } catch(Exception e) {
+                runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Не удалось установить")
+                        .setMessage(e.getMessage()).setPositiveButton("ОК",null).show());
+            }
+        });
     }
 
     private void showCreateServerDialog() {
