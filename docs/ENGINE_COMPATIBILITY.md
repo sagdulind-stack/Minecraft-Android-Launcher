@@ -28,3 +28,4 @@
 
 ## EULA
 The launcher does not silently accept the Minecraft Java server EULA. Each server profile requires an explicit user confirmation before process launch; the consent is stored in that profile's eula.txt.
+\n## Add-on catalogue availability\n- Modrinth: public API integration is implemented in source.\n- CurseForge: official API integration is implemented in source, but it requires a separately approved API key. CurseForge requires the `x-api-key` header for API access; the public APK must not contain a shared private key. Search and download availability cannot be claimed until a valid approved key is configured.\n
