@@ -9,6 +9,7 @@ import java.security.MessageDigest;
 
 /** HTTPS downloader with publisher hash verification and atomic destination replacement. */
 public final class VerifiedDownloader {
+    private static final long MAX_DOWNLOAD_BYTES = 1024L * 1024L * 1024L;
     private VerifiedDownloader() {}
 
     public static File download(String address, File destination, String expectedSha256) throws Exception {
@@ -33,17 +34,22 @@ public final class VerifiedDownloader {
             connection.disconnect();
             throw new IllegalStateException("Download HTTP status: "+status);
         }
-        if(!"https".equalsIgnoreCase(connection.getURL().getProtocol())) {
+        if(!"https".equalsIgnoreCase(connection.getURL().getProtocol()) || !allowedHost(connection.getURL().getHost())) {
             connection.disconnect();
-            throw new SecurityException("HTTPS downgrade redirect rejected");
+            throw new SecurityException("Untrusted download host or HTTPS downgrade redirect rejected");
         }
+        long contentLength=connection.getContentLengthLong();
+        if(contentLength>MAX_DOWNLOAD_BYTES) { connection.disconnect(); throw new IllegalArgumentException("Download exceeds 1 GiB limit"); }
         File parent=destination.getParentFile();
         if(parent!=null && !parent.exists() && !parent.mkdirs()) throw new IllegalStateException("Cannot create download folder");
         File temporary=new File(destination.getAbsolutePath()+".part");
         MessageDigest digest=MessageDigest.getInstance(algorithm);
+        long total=0;
         try(InputStream in=connection.getInputStream(); FileOutputStream out=new FileOutputStream(temporary)) {
             byte[] buffer=new byte[32768]; int count;
             while((count=in.read(buffer))!=-1) {
+                total+=count;
+                if(total>MAX_DOWNLOAD_BYTES) throw new IllegalArgumentException("Download exceeds 1 GiB limit");
                 digest.update(buffer,0,count);
                 out.write(buffer,0,count);
             }
@@ -59,15 +65,28 @@ public final class VerifiedDownloader {
             temporary.delete();
             throw new SecurityException(algorithm+" mismatch");
         }
-        if(destination.exists() && !destination.delete()) {
+        try {
+            try {
+                java.nio.file.Files.move(temporary.toPath(), destination.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+                java.nio.file.Files.move(temporary.toPath(), destination.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch(Exception e) {
             temporary.delete();
-            throw new IllegalStateException("Cannot replace destination");
-        }
-        if(!temporary.renameTo(destination)) {
-            temporary.delete();
-            throw new IllegalStateException("Cannot finalize downloaded file");
+            throw new IllegalStateException("Cannot finalize downloaded file", e);
         }
         return destination;
+    }
+
+    private static boolean allowedHost(String host) {
+        String h=host.toLowerCase(java.util.Locale.ROOT);
+        return h.equals("piston-data.mojang.com") || h.equals("launcher.mojang.com")
+                || h.equals("fill.papermc.io") || h.endsWith(".papermc.io")
+                || h.equals("api.purpurmc.org") || h.endsWith(".purpurmc.org")
+                || h.equals("cdn.modrinth.com");
     }
 
     private static String hex(byte[] bytes) {
