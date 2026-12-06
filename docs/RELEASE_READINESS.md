@@ -31,12 +31,6 @@ Five source-only review passes were performed; this is not equivalent to compile
 4. Integration review: activity registration, navigation actions, API model fields, loader filters, per-server paths and installer call chains reviewed.
 5. Lifecycle/release review: runtime execution constraints, process supervision gaps, engine coverage and docs/source consistency reviewed.
 
-- Project tree and manifest/Gradle configuration reviewed.
-- Java source structure, imports, Android API level assumptions and method call sites reviewed.
-- Network trust boundaries, HTTPS redirects, download size caps, checksums and API-key handling reviewed.
-- ZIP extraction paths, extraction limits, per-server paths and deletion behavior reviewed.
-- UI-to-service integration and lifecycle gaps reviewed.
-- Documentation compared against source status and blockers.
 
 ## Required before release
 - Obtain/configure CurseForge API key and verify against the official API.
