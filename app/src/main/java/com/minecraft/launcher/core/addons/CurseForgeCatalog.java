@@ -71,9 +71,11 @@ public final class CurseForgeCatalog {
         else if ("fabric".equals(engine) || "forge".equals(engine) || "neoforge".equals(engine)
                 || "quilt".equals(engine)) classId = 6;
         else throw new UnsupportedOperationException("CurseForge installation is intended for mod/plugin-capable Java engines");
+        int loaderType = modLoaderType(engine);
         String address = API + "/mods/search?gameId=" + MINECRAFT_GAME_ID
                 + "&classId=" + classId + "&searchFilter=" + URLEncoder.encode(query.trim(), "UTF-8")
                 + "&gameVersion=" + URLEncoder.encode(profile.minecraftVersion, "UTF-8")
+                + (loaderType == 0 ? "" : "&modLoaderType=" + loaderType)
                 + "&pageSize=20&sortField=2&sortOrder=desc";
         JSONObject response = getJson(address, apiKey);
         JSONArray data = response.optJSONArray("data");
@@ -87,8 +89,11 @@ public final class CurseForgeCatalog {
 
     public static List<ModFile> compatibleFiles(int modId, ServerProfile profile, String apiKey) throws Exception {
         if (modId <= 0) throw new IllegalArgumentException("Invalid CurseForge project id");
+        String engine = profile.engineId.toLowerCase(Locale.ROOT);
+        int loaderType = modLoaderType(engine);
         String address = API + "/mods/" + modId + "/files?gameVersion="
-                + URLEncoder.encode(profile.minecraftVersion, "UTF-8") + "&pageSize=50";
+                + URLEncoder.encode(profile.minecraftVersion, "UTF-8")
+                + (loaderType == 0 ? "" : "&modLoaderType=" + loaderType) + "&pageSize=50";
         JSONObject response = getJson(address, apiKey);
         JSONArray data = response.optJSONArray("data");
         ArrayList<ModFile> result = new ArrayList<>();
@@ -97,29 +102,19 @@ public final class CurseForgeCatalog {
             if (item == null) continue;
             ModFile file = new ModFile(item);
             if (!file.fileName.isEmpty() && !file.sha1.isEmpty()
-                    && file.gameVersions.contains(profile.minecraftVersion)
-                    && loaderMatches(file.gameVersions, profile.engineId)) result.add(file);
+                    && file.gameVersions.contains(profile.minecraftVersion)) result.add(file);
         }
         return result;
     }
 
-    private static boolean loaderMatches(List<String> versions, String engineId) {
-        String expected;
-        switch (engineId.toLowerCase(Locale.ROOT)) {
-            case "fabric": expected = "fabric"; break;
-            case "forge": expected = "forge"; break;
-            case "neoforge": expected = "neoforge"; break;
-            case "quilt": expected = "quilt"; break;
-            case "paper": case "purpur": case "folia": case "spigot": case "bukkit":
-                expected = "bukkit"; break;
-            default: return false;
+    private static int modLoaderType(String engine) {
+        switch (engine) {
+            case "forge": return 1;
+            case "fabric": return 4;
+            case "quilt": return 5;
+            case "neoforge": return 6;
+            default: return 0;
         }
-        for (String value : versions) {
-            String normalized = value.toLowerCase(Locale.ROOT);
-            if (normalized.equals(expected)) return true;
-            if ("bukkit".equals(expected) && normalized.equals("spigot")) return true;
-        }
-        return false;
     }
 
     public static File install(ModFile file, ServerProfile profile, File serverDirectory,
