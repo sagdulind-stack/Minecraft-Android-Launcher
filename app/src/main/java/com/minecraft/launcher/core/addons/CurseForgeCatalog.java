@@ -39,6 +39,7 @@ public final class CurseForgeCatalog {
 
     public static final class ModFile {
         public final int id;
+        public final int modId;
         public final String displayName;
         public final String fileName;
         public final String downloadUrl;
@@ -46,6 +47,7 @@ public final class CurseForgeCatalog {
         public final List<String> gameVersions;
         ModFile(JSONObject json) {
             id = json.optInt("id");
+            modId = json.optInt("modId");
             displayName = json.optString("displayName");
             fileName = json.optString("fileName");
             downloadUrl = json.optString("downloadUrl", "");
@@ -119,8 +121,14 @@ public final class CurseForgeCatalog {
 
     public static File install(ModFile file, ServerProfile profile, File serverDirectory,
                                String apiKey) throws Exception {
-        if (file == null || file.downloadUrl.isEmpty())
-            throw new IllegalStateException("The author has disabled direct distribution for this file");
+        if (file == null) throw new IllegalArgumentException("No CurseForge file selected");
+        String downloadUrl = file.downloadUrl;
+        if (downloadUrl.isEmpty()) {
+            JSONObject resolved = getJson(API + "/mods/" + file.modId + "/files/" + file.id + "/download-url", apiKey);
+            downloadUrl = resolved.optString("data", "");
+        }
+        if (downloadUrl.isEmpty())
+            throw new IllegalStateException("CurseForge did not provide a permitted download URL for this file");
         String engine = profile.engineId.toLowerCase(Locale.ROOT);
         String folder;
         if ("paper".equals(engine) || "purpur".equals(engine) || "folia".equals(engine)
@@ -132,7 +140,7 @@ public final class CurseForgeCatalog {
         if (!targetFolder.exists() && !targetFolder.mkdirs()) throw new IllegalStateException("Cannot create " + folder);
         String safe = file.fileName.replaceAll("[^A-Za-z0-9._-]", "_");
         File target = new File(targetFolder, safe);
-        download(file.downloadUrl, target, file.sha1, apiKey);
+        download(downloadUrl, target, file.sha1, apiKey);
         return target;
     }
 
