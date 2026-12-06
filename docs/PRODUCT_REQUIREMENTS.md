@@ -53,3 +53,12 @@
 
 ## Development constraint
 Do not run Gradle, compile, build APK/AAB or create a release until the owner explicitly authorizes it.
+
+
+## Engineering notes added during implementation
+- Initial server profile metadata is persisted locally; each profile has isolated app-private directories.
+- Direct artifact installation currently exists only for Vanilla, Paper, Folia and Purpur metadata endpoints.
+- Download verification uses SHA-1 for Mojang artifacts and SHA-256 where PaperMC publishes it. If the publisher does not publish a checksum, the UI must disclose that limitation.
+- Add-on archive import extracts into the selected server's resource_packs or behavior_packs directory and rejects unsafe archive paths, missing manifest.json, excessive entries and excessive expanded size.
+- Runtime and server execution are intentionally gated: no server process starts until a compatible Android/Bionic Java executable and a verified server JAR are supplied.
+- Microsoft Marketplace content must remain within official app permissions and license terms. No private-directory scraping, decryption or DRM bypass.
