@@ -5,8 +5,8 @@ import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Process supervisor contract for a compatible, installed Android runtime.
- * It deliberately does not guess a Java executable or start an unverified JAR.
+ * Low-level process supervisor contract for an installed Android/Bionic Java runtime.
+ * Production use still requires a foreground service and lifecycle recovery.
  */
 public final class ServerProcessManager {
     private final ConcurrentHashMap<String, Process> processes = new ConcurrentHashMap<>();
@@ -23,21 +23,29 @@ public final class ServerProcessManager {
             throw new IllegalStateException("Server directory is missing");
         if (maxMemory == null || !maxMemory.matches("[0-9]+[MG]"))
             throw new IllegalArgumentException("Memory value must look like 512M or 2G");
+
+        File logs = new File(workingDirectory, "logs");
+        if (!logs.exists() && !logs.mkdirs()) throw new IOException("Cannot create logs folder");
+        File logFile = new File(logs, "latest.log");
         ProcessBuilder builder = new ProcessBuilder(javaExecutable.getAbsolutePath(),
-                "-Xms256M", "-Xmx" + maxMemory, "-jar", serverJar.getAbsolutePath(), "nogui");
+                "-Xms128M", "-Xmx" + maxMemory, "-jar", serverJar.getAbsolutePath(), "nogui");
         builder.directory(workingDirectory);
         builder.redirectErrorStream(true);
-        processes.put(profile.id, builder.start());
+        builder.redirectOutput(ProcessBuilder.Redirect.appendTo(logFile));
+        Process process = builder.start();
+        processes.put(profile.id, process);
     }
 
     public synchronized boolean isRunning(String profileId) {
-        Process process=processes.get(profileId);
-        return process!=null && process.isAlive();
+        Process process = processes.get(profileId);
+        if (process == null) return false;
+        if (!process.isAlive()) processes.remove(profileId);
+        return process.isAlive();
     }
 
     public synchronized void stop(String profileId) {
-        Process process=processes.get(profileId);
-        if(process==null) return;
+        Process process = processes.get(profileId);
+        if (process == null) return;
         process.destroy();
         processes.remove(profileId);
     }
