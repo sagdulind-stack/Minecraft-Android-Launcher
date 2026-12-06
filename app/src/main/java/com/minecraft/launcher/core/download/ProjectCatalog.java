@@ -38,7 +38,9 @@ public final class ProjectCatalog {
         JSONArray facets=new JSONArray();
         if(projectType!=null && !projectType.trim().isEmpty()) facets.put(new JSONArray().put("project_type:"+projectType));
         if(gameVersion!=null && !gameVersion.trim().isEmpty()) facets.put(new JSONArray().put("versions:"+gameVersion));
-        if(loader!=null && !loader.trim().isEmpty()) facets.put(new JSONArray().put("categories:"+loader));
+        String category=loader==null?"":loader.trim().toLowerCase(java.util.Locale.ROOT);
+        if("purpur".equals(category)||"folia".equals(category)||"spigot".equals(category)||"bukkit".equals(category)) category="paper";
+        if(!category.isEmpty() && !"vanilla".equals(category)) facets.put(new JSONArray().put("categories:"+category));
         if(facets.length()>0) address.append("&facets=").append(URLEncoder.encode(facets.toString(),"UTF-8"));
         JSONObject response=getJson(address.toString());
         JSONArray hits=response.optJSONArray("hits");
