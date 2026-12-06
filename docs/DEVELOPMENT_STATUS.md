@@ -4,7 +4,8 @@
 - Android Java project configuration, app manifest and launcher icon resources.
 - Modern navigation shell with light/dark theme switch.
 - Persistent server profile metadata and create/delete UI.
-- Isolated server directory layout: world, plugins, mods, resource_packs, behavior_packs, config, logs, runtime and downloads.
+- Per-server explicit Minecraft Java EULA consent dialog and launch-time consent gate.
+- Isolated server directory layout: world, plugins, mods, resource_packs, behavior_packs, datapacks, config, logs, runtime and downloads.
 - Server-specific add-on import action using Android Storage Access Framework.
 - ZIP extraction protections: canonical path validation, entry limit, expanded-size limit and manifest requirement.
 - Runtime ABI detection and conservative Java compatibility hints.
@@ -14,7 +15,7 @@
 - HTTPS download with optional publisher SHA-1/SHA-256 verification and temporary-file finalization.
 - Best-effort RAM, CPU busy percentage and Android thermal-status telemetry.
 - Server process manager contract that refuses to start without an executable compatible runtime and installed server JAR.
-- Marketplace import policy explicitly rejects inaccessible, encrypted/DRM-protected or non-transferable content.
+- Marketplace file-import experiment is exposed through Android's system picker; policy rejects inaccessible, encrypted/DRM-protected or non-transferable content.
 
 ## Not complete / blocked
 - No audited Android/Bionic Java runtime package is selected, licensed, bundled or installed.
