@@ -87,6 +87,10 @@ public final class ServerArtifactCatalog {
     private static JSONArray getArray(String address) throws Exception {
         URL url=new URL(address);
         if(!"https".equalsIgnoreCase(url.getProtocol())) throw new SecurityException("HTTPS required");
+        String host=url.getHost().toLowerCase(java.util.Locale.ROOT);
+        if(!host.equals("piston-meta.mojang.com") && !host.equals("fill.papermc.io")
+                && !host.equals("api.purpurmc.org"))
+            throw new SecurityException("Untrusted server metadata host: "+host);
         HttpURLConnection c=(HttpURLConnection)url.openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(25000);
         c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (https://github.com/sagdulind-stack/Minecraft-Android-Launcher)");
