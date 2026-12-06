@@ -34,7 +34,7 @@ public final class ModrinthInstaller {
             case "plugin": folder="plugins"; break;
             case "mod": folder="mods"; break;
             case "resourcepack": folder="resource_packs"; break;
-            case "datapack": folder="datapacks"; break;
+            case "datapack": folder="world/datapacks"; break;
             default: throw new IllegalArgumentException("Unsupported Modrinth project type: "+projectType);
         }
         File destinationFolder=new File(serverDirectory,folder);
