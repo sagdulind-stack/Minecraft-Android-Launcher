@@ -10,6 +10,7 @@
 - ZIP extraction protections: canonical path validation, entry limit, expanded-size limit and manifest requirement.
 - Runtime ABI detection and conservative Java compatibility hints.
 - Modrinth public API search UI, version compatibility filtering and SHA-256 verified file installation for supported project types.
+- CurseForge official Minecraft search/files API UI, encrypted Android Keystore API-key storage, exact game-version filtering and SHA-1 verified download flow. Requires the owner to obtain an approved CurseForge API key; API/CDN access is not usable until configured.
 - Official Mojang Vanilla metadata, PaperMC Paper/Folia and Purpur artifact adapters.
 - Initial core installation action for Vanilla, Paper, Folia and Purpur.
 - HTTPS download with optional publisher SHA-1/SHA-256 verification and temporary-file finalization.
