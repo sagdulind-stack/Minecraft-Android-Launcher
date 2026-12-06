@@ -1,31 +1,31 @@
 # Development status
 
 ## Implemented in source
-- Android Java project configuration and launcher resources.
+- Android Java project configuration, app manifest and launcher icon resources.
 - Modern navigation shell with light/dark theme switch.
-- Persistent server profile metadata.
-- Create/delete server profile UI.
+- Persistent server profile metadata and create/delete UI.
 - Isolated server directory layout: world, plugins, mods, resource_packs, behavior_packs, config, logs, runtime and downloads.
+- Server-specific add-on import action using Android Storage Access Framework.
+- ZIP extraction protections: canonical path validation, entry limit, expanded-size limit and manifest requirement.
 - Runtime ABI detection and conservative Java compatibility hints.
-- Modrinth public search and project-version metadata client.
-- Official Mojang vanilla, PaperMC Paper/Folia and Purpur artifact metadata adapters.
+- Modrinth public API search UI, version compatibility filtering and SHA-256 verified file installation for supported project types.
+- Official Mojang Vanilla metadata, PaperMC Paper/Folia and Purpur artifact adapters.
+- Initial core installation action for Vanilla, Paper, Folia and Purpur.
 - HTTPS download with optional publisher SHA-1/SHA-256 verification and temporary-file finalization.
-- Initial server artifact installation coordinator for Vanilla, Paper, Folia and Purpur.
-- SAF add-on import with ZIP path traversal protection, manifest check, entry limit and 512 MiB expanded-size limit.
 - Best-effort RAM, CPU busy percentage and Android thermal-status telemetry.
-- Server process manager contract that refuses to start without an executable compatible runtime and installed JAR.
+- Server process manager contract that refuses to start without an executable compatible runtime and installed server JAR.
 - Marketplace import policy explicitly rejects inaccessible, encrypted/DRM-protected or non-transferable content.
 
 ## Not complete / blocked
-- No audited Android/Bionic Java runtime package is selected, licensed, bundled or installed yet.
-- Server process manager is not connected to a persistent foreground service, log console or stop/start UI.
-- Paper/Purpur/Vanilla installers need device testing and stronger artifact metadata validation.
-- Fabric, Forge, NeoForge, Quilt and Spigot require their own installer workflows.
-- Official Bedrock Dedicated Server Android compatibility is not established; PowerNukkitX and other third-party engines require compatibility tests.
-- Modrinth search UI, compatibility selection and one-tap install are not connected.
-- SourceForge discovery/verification integration is not implemented.
+- No audited Android/Bionic Java runtime package is selected, licensed, bundled or installed.
+- Server process manager is not connected to a persistent foreground service, log console or start/stop UI.
+- Vanilla/Paper/Purpur installation has not been tested on Android hardware.
+- Fabric, Forge, NeoForge, Quilt and Spigot need their own installer workflows.
+- Official Bedrock Dedicated Server Android compatibility is not established; third-party engines need compatibility tests.
+- SourceForge catalog integration is not implemented; project authenticity and direct-download integrity need a reliable source contract.
 - Microsoft OAuth requires a registered application/client configuration and approved scopes.
 - Marketplace entitlement/library access cannot be promised; no undocumented API or DRM bypass is used.
+- Resource-pack/behavior-pack import has no in-app preview or manifest compatibility UI.
 - Full production UI polish, accessibility, localization, database migration and automated tests remain.
 
 ## Build constraint
