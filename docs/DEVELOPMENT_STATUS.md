@@ -24,7 +24,7 @@
 - Vanilla/Paper/Purpur installation has not been tested on Android hardware.
 - Fabric, Forge, NeoForge, Quilt and Spigot need their own installer workflows.
 - Official Bedrock Dedicated Server Android compatibility is not established; third-party engines need compatibility tests.
-- CurseForge catalog integration is not implemented; use the official CurseForge API/approved access method, respect API-key and licensing requirements, and verify project/game/version/loader compatibility before download.
+- CurseForge official API client/UI is present in source, but requires a separately approved API key and device/API verification before it can be considered production-ready.
 - Microsoft OAuth requires a registered application/client configuration and approved scopes.
 - Marketplace entitlement/library access cannot be promised; no undocumented API or DRM bypass is used.
 - Resource-pack/behavior-pack import has no in-app preview or manifest compatibility UI.
