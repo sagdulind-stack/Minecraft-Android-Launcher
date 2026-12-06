@@ -49,25 +49,32 @@ public final class ServerArtifactCatalog {
     public static Artifact paperLatest(String project, String version) throws Exception {
         if(!"paper".equals(project) && !"folia".equals(project))
             throw new IllegalArgumentException("Only Paper and Folia are supported by this adapter");
-        String base="https://api.papermc.io/v2/projects/"+project+"/versions/"+segment(version)+"/builds";
-        JSONObject response=getJson(base);
-        JSONArray builds=response.getJSONArray("builds");
-        if(builds.length()==0) throw new IllegalStateException("No builds for selected version");
-        JSONObject build=builds.getJSONObject(builds.length()-1);
-        JSONObject downloads=build.getJSONObject("downloads");
-        JSONObject application=downloads.getJSONObject("application");
+        String address="https://fill.papermc.io/v3/projects/"+project+"/versions/"+segment(version)+"/builds";
+        JSONArray builds=getArray(address);
+        JSONObject selected=null;
+        for(int i=0;i<builds.length();i++) {
+            JSONObject candidate=builds.getJSONObject(i);
+            if("STABLE".equalsIgnoreCase(candidate.optString("channel"))) {
+                selected=candidate;
+                break;
+            }
+        }
+        if(selected==null) throw new IllegalStateException("No stable PaperMC build for selected version");
+        JSONObject downloads=selected.getJSONObject("downloads");
+        JSONObject application=downloads.getJSONObject("server:default");
+        JSONObject checksums=application.optJSONObject("checksums");
         String name=application.getString("name");
-        return new Artifact(project,version,String.valueOf(build.getInt("build")),name,
-                "https://api.papermc.io/v2/projects/"+project+"/versions/"+segment(version)+"/builds/"
-                        +build.getInt("build")+"/downloads/"+segment(name),
-                "",application.optString("sha256"));
+        return new Artifact(project,version,String.valueOf(selected.optInt("id")),name,
+                application.getString("url"),"",
+                checksums==null?"":checksums.optString("sha256"));
     }
 
     public static Artifact purpurLatest(String version) throws Exception {
         JSONObject response=getJson("https://api.purpurmc.org/v2/purpur/"+segment(version));
-        JSONArray builds=response.getJSONObject("builds").getJSONArray("all");
-        if(builds.length()==0) throw new IllegalStateException("No Purpur builds for selected version");
-        String build=String.valueOf(builds.getInt(builds.length()-1));
+        JSONObject buildInfo=response.getJSONObject("builds");
+        String build=buildInfo.optString("latest");
+        if(build==null || build.isEmpty() || "null".equals(build))
+            throw new IllegalStateException("No Purpur builds for selected version");
         String url="https://api.purpurmc.org/v2/purpur/"+segment(version)+"/"+build+"/download";
         return new Artifact("purpur",version,build,"purpur-"+version+"-"+build+".jar",url,"","");
     }
@@ -77,12 +84,24 @@ public final class ServerArtifactCatalog {
         return URLEncoder.encode(value,"UTF-8");
     }
 
+    private static JSONArray getArray(String address) throws Exception {
+        URL url=new URL(address);
+        if(!"https".equalsIgnoreCase(url.getProtocol())) throw new SecurityException("HTTPS required");
+        HttpURLConnection c=(HttpURLConnection)url.openConnection();
+        c.setConnectTimeout(15000); c.setReadTimeout(25000);
+        c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (https://github.com/sagdulind-stack/Minecraft-Android-Launcher)");
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
+            StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
+            return new JSONArray(b.toString());
+        } finally { c.disconnect(); }
+    }
+
     private static JSONObject getJson(String address) throws Exception {
         URL url=new URL(address);
         if(!"https".equalsIgnoreCase(url.getProtocol())) throw new SecurityException("HTTPS required");
         HttpURLConnection c=(HttpURLConnection)url.openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(25000);
-        c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta");
+        c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (https://github.com/sagdulind-stack/Minecraft-Android-Launcher)");
         try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
             StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
             return new JSONObject(b.toString());
