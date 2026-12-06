@@ -35,7 +35,7 @@ Spigot/BuildTools, Fabric, Forge, NeoForge, Quilt and Bedrock engines require se
 - Persistent foreground process supervision, logs and start/stop UI remain to be implemented.
 - Android may restrict long-running server processes.
 - Official Bedrock Dedicated Server binaries are not assumed to run on Android.
-- Marketplace content is not extracted from Minecraft private storage. Only user-selected, readable and legally transferable archives may be imported. DRM/encryption is not bypassed.
+- Marketplace content is not extracted from Minecraft private storage. The importer accepts readable archives explicitly selected through Android's document picker; it cannot verify Marketplace ownership or transfer rights. Encrypted archives are not decrypted and DRM is not bypassed; the user must ensure the file is legally transferable.
 - CurseForge official API search/download client and UI are present in source; it requires a separately approved API key and has not yet been device-tested. Microsoft OAuth registration/flow is not implemented.
 - Thermal sensor readings vary by device; Android may provide a thermal status rather than degrees Celsius.
 
