@@ -6,69 +6,85 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Read-only metadata clients for public project APIs. No API key is required for these endpoints. */
+/** Public Modrinth metadata API client. Search results and downloadable version files are distinct types. */
 public final class ProjectCatalog {
-    public static final class Release {
-        public final String project;
-        public final String version;
-        public final String fileName;
-        public final String downloadUrl;
-        public final String sha256;
-        public Release(String p, String v, String n, String u, String h) {
-            project=p; version=v; fileName=n; downloadUrl=u; sha256=h;
+    public static final class Project {
+        public final String id, slug, title, projectType, description;
+        Project(JSONObject o) {
+            id=o.optString("project_id"); slug=o.optString("slug"); title=o.optString("title");
+            projectType=o.optString("project_type"); description=o.optString("description");
+        }
+    }
+    public static final class VersionFile {
+        public final String projectId, versionId, versionNumber, fileName, downloadUrl, sha256;
+        VersionFile(String p,String id,String version,String name,String url,String hash) {
+            projectId=p; versionId=id; versionNumber=version; fileName=name; downloadUrl=url; sha256=hash;
         }
     }
 
     private ProjectCatalog() {}
 
-    public static List<Release> searchModrinth(String query, String projectType, String gameVersion, String loader) throws Exception {
-        StringBuilder address = new StringBuilder("https://api.modrinth.com/v2/search?query=")
-                .append(java.net.URLEncoder.encode(query, "UTF-8"));
-        if (projectType != null) address.append("&facets=").append(java.net.URLEncoder.encode(
-                "[[\"project_type:" + projectType + "\"]]", "UTF-8"));
-        HttpURLConnection c = (HttpURLConnection) new URL(address.toString()).openConnection();
-        c.setConnectTimeout(12000); c.setReadTimeout(20000);
-        c.setRequestProperty("User-Agent", "Minecraft-Android-Launcher/0.1.0-beta (Android app)");
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
-            StringBuilder body = new StringBuilder(); String line;
-            while ((line=reader.readLine())!=null) body.append(line);
-            JSONArray hits = new JSONObject(body.toString()).optJSONArray("hits");
-            ArrayList<Release> results = new ArrayList<>();
-            if (hits != null) for (int i=0;i<hits.length();i++) {
-                JSONObject item=hits.getJSONObject(i);
-                results.add(new Release(item.optString("project_id"), item.optString("title"),
-                        item.optString("slug"), item.optString("project_id"), ""));
+    public static List<Project> search(String query, String projectType, String gameVersion, String loader) throws Exception {
+        StringBuilder address=new StringBuilder("https://api.modrinth.com/v2/search?query=")
+                .append(URLEncoder.encode(query,"UTF-8"));
+        JSONArray facets=new JSONArray();
+        if(projectType!=null && !projectType.trim().isEmpty()) facets.put(new JSONArray().put("project_type:"+projectType));
+        if(gameVersion!=null && !gameVersion.trim().isEmpty()) facets.put(new JSONArray().put("versions:"+gameVersion));
+        if(loader!=null && !loader.trim().isEmpty()) facets.put(new JSONArray().put("categories:"+loader));
+        if(facets.length()>0) address.append("&facets=").append(URLEncoder.encode(facets.toString(),"UTF-8"));
+        JSONObject response=getJson(address.toString());
+        JSONArray hits=response.optJSONArray("hits");
+        ArrayList<Project> out=new ArrayList<>();
+        if(hits!=null) for(int i=0;i<hits.length();i++) out.add(new Project(hits.getJSONObject(i)));
+        return out;
+    }
+
+    public static List<VersionFile> versions(String projectId) throws Exception {
+        if(projectId==null || !projectId.matches("[A-Za-z0-9_-]+")) throw new IllegalArgumentException("Invalid Modrinth project ID");
+        JSONArray versions=getArray("https://api.modrinth.com/v2/project/"+projectId+"/version");
+        ArrayList<VersionFile> out=new ArrayList<>();
+        for(int i=0;i<versions.length();i++) {
+            JSONObject v=versions.getJSONObject(i);
+            JSONArray files=v.optJSONArray("files");
+            if(files==null) continue;
+            for(int j=0;j<files.length();j++) {
+                JSONObject f=files.getJSONObject(j);
+                JSONObject hashes=f.optJSONObject("hashes");
+                out.add(new VersionFile(projectId,v.optString("id"),v.optString("version_number"),
+                        f.optString("filename"),f.optString("url"),
+                        hashes==null?"":hashes.optString("sha256")));
             }
-            return results;
+        }
+        return out;
+    }
+
+    private static JSONObject getJson(String address) throws Exception {
+        HttpURLConnection c=open(address);
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
+            StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
+            return new JSONObject(b.toString());
         } finally { c.disconnect(); }
     }
 
-    public static List<Release> versions(String projectId) throws Exception {
-        String address = "https://api.modrinth.com/v2/project/" + projectId + "/version";
-        HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
-        c.setConnectTimeout(12000); c.setReadTimeout(20000);
-        c.setRequestProperty("User-Agent", "Minecraft-Android-Launcher/0.1.0-beta");
-        try (BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
-            StringBuilder body=new StringBuilder(); String line;
-            while((line=reader.readLine())!=null) body.append(line);
-            JSONArray versions=new JSONArray(body.toString());
-            ArrayList<Release> out=new ArrayList<>();
-            for(int i=0;i<versions.length();i++) {
-                JSONObject v=versions.getJSONObject(i);
-                JSONArray files=v.optJSONArray("files");
-                if(files==null) continue;
-                for(int j=0;j<files.length();j++) {
-                    JSONObject f=files.getJSONObject(j);
-                    JSONObject hashes=f.optJSONObject("hashes");
-                    out.add(new Release(projectId, v.optString("version_number"),
-                            f.optString("filename"), f.optString("url"),
-                            hashes==null?"":hashes.optString("sha256")));
-                }
-            }
-            return out;
+    private static JSONArray getArray(String address) throws Exception {
+        HttpURLConnection c=open(address);
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
+            StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
+            return new JSONArray(b.toString());
         } finally { c.disconnect(); }
+    }
+
+    private static HttpURLConnection open(String address) throws Exception {
+        URL url=new URL(address);
+        if(!"https".equalsIgnoreCase(url.getProtocol()) || !"api.modrinth.com".equalsIgnoreCase(url.getHost()))
+            throw new SecurityException("Only the official Modrinth API host is allowed");
+        HttpURLConnection c=(HttpURLConnection)url.openConnection();
+        c.setConnectTimeout(12000); c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (Android)");
+        return c;
     }
 }
