@@ -35,7 +35,7 @@ Spigot/BuildTools, Fabric, Forge, NeoForge, Quilt and Bedrock engines require se
 - Android may restrict long-running server processes.
 - Official Bedrock Dedicated Server binaries are not assumed to run on Android.
 - Marketplace content is not extracted from Minecraft private storage. Only user-selected, readable and legally transferable archives may be imported. DRM/encryption is not bypassed.
-- SourceForge catalog integration and Microsoft OAuth registration/flow are not implemented.
+- CurseForge catalog integration and Microsoft OAuth registration/flow are not implemented.
 - Thermal sensor readings vary by device; Android may provide a thermal status rather than degrees Celsius.
 
 ## Build status
