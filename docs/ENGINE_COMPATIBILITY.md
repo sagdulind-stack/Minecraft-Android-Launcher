@@ -25,3 +25,6 @@
 - The current process manager is a low-level execution contract, not a production service.
 - A production launcher needs a foreground service, persistent notification, process output capture, graceful stop command, crash recovery and Android-version-specific background execution tests.
 - Do not claim server uptime after the app process is killed until those components exist.
+
+## EULA
+The launcher does not silently accept the Minecraft Java server EULA. Each server profile requires an explicit user confirmation before process launch; the consent is stored in that profile's eula.txt.
