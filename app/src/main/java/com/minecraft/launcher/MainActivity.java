@@ -152,6 +152,7 @@ public class MainActivity extends Activity {
                 break;
             case "Дополнения":
                 card("Modrinth", "Поиск проектов и установка подходящих файлов без пользовательского API-ключа. Совместимость проверяется по версии Minecraft и загрузчику.");
+                card("CurseForge", "Официальный каталог Minecraft. Для поиска и загрузки нужен одобренный CurseForge API key; он хранится зашифрованным через Android Keystore.");
                 action("Найти мод или плагин на Modrinth", this::showModrinthSearch);
                 action("Найти мод или плагин на CurseForge", () -> startActivity(new Intent(this, CurseForgeActivity.class)));
                 action("Импортировать дополнение в сервер", this::chooseAddonTarget);
