@@ -164,6 +164,7 @@ public final class CurseForgeCatalog {
             throw new SecurityException("Only the official CurseForge API is allowed");
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(25000);
+        c.setInstanceFollowRedirects(false);
         c.setRequestProperty("Accept", "application/json");
         c.setRequestProperty("x-api-key", apiKey.trim());
         c.setRequestProperty("User-Agent", "Minecraft-Android-Launcher/0.1.0-beta");
@@ -175,7 +176,7 @@ public final class CurseForgeCatalog {
         if (!"https".equalsIgnoreCase(url.getProtocol()) || !allowedCdn(url.getHost()))
             throw new SecurityException("Untrusted CurseForge download host");
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
-        c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(true);
+        c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(false);
         c.setRequestProperty("x-api-key", apiKey.trim());
         int status = c.getResponseCode();
         if (status < 200 || status >= 300) {
