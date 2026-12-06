@@ -14,7 +14,7 @@ public final class ServerStorage {
 
     public File createLayout(ServerProfile profile) throws IOException {
         File root = new File(serversRoot, profile.id);
-        String[] folders = {"world", "plugins", "mods", "resource_packs", "behavior_packs",
+        String[] folders = {"world", "plugins", "mods", "resource_packs", "behavior_packs", "datapacks",
                 "config", "logs", "runtime", "downloads"};
         if (!root.exists() && !root.mkdirs()) throw new IOException("Cannot create server directory");
         for (String folder : folders) {
