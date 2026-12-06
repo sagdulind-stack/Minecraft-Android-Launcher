@@ -24,6 +24,7 @@ import com.minecraft.launcher.core.runtime.RuntimeCompatibility;
 import com.minecraft.launcher.core.server.ServerProfile;
 import com.minecraft.launcher.core.server.ServerRepository;
 import com.minecraft.launcher.core.server.ServerInstallCoordinator;
+import com.minecraft.launcher.core.server.EulaManager;
 import com.minecraft.launcher.core.server.ServerStorage;
 import java.io.File;
 import java.util.List;
@@ -135,6 +136,7 @@ public class MainActivity extends Activity {
                     card(profile.name, profile.engineId + " · Minecraft " + profile.minecraftVersion + "\n" + profile.dataDirectory);
                     action("Установить ядро · " + profile.name, () -> installServerCore(profile));
                     action("Импортировать add-on · " + profile.name, () -> importAddonFor(profile));
+                    action("Прочитать и принять Minecraft EULA", () -> confirmEula(profile));
                     action("Удалить профиль «" + profile.name + "»", () -> confirmDelete(profile));
                 }
                 break;
@@ -288,6 +290,20 @@ public class MainActivity extends Activity {
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("*/*");
                     startActivityForResult(intent, PICK_ADDON);
+                }).show();
+    }
+
+    private void confirmEula(ServerProfile profile) {
+        new AlertDialog.Builder(this).setTitle("Minecraft End User License Agreement")
+                .setMessage("Перед запуском Java-сервера необходимо прочитать официальное соглашение Minecraft и самостоятельно подтвердить согласие. Открой официальный текст EULA: https://aka.ms/MinecraftEULA\\n\\nПодтверждение запишет eula=true только для этого серверного профиля.")
+                .setNegativeButton("Не согласен", null)
+                .setPositiveButton("Я прочитал и согласен", (dialog,which) -> {
+                    try {
+                        EulaManager.recordConsent(serverStorage.directory(profile),true);
+                        Toast.makeText(this,"Согласие сохранено для этого сервера",Toast.LENGTH_LONG).show();
+                    } catch(Exception e) {
+                        Toast.makeText(this,"Не удалось сохранить: "+e.getMessage(),Toast.LENGTH_LONG).show();
+                    }
                 }).show();
     }
 
