@@ -97,9 +97,29 @@ public final class CurseForgeCatalog {
             if (item == null) continue;
             ModFile file = new ModFile(item);
             if (!file.fileName.isEmpty() && !file.sha1.isEmpty()
-                    && file.gameVersions.contains(profile.minecraftVersion)) result.add(file);
+                    && file.gameVersions.contains(profile.minecraftVersion)
+                    && loaderMatches(file.gameVersions, profile.engineId)) result.add(file);
         }
         return result;
+    }
+
+    private static boolean loaderMatches(List<String> versions, String engineId) {
+        String expected;
+        switch (engineId.toLowerCase(Locale.ROOT)) {
+            case "fabric": expected = "fabric"; break;
+            case "forge": expected = "forge"; break;
+            case "neoforge": expected = "neoforge"; break;
+            case "quilt": expected = "quilt"; break;
+            case "paper": case "purpur": case "folia": case "spigot": case "bukkit":
+                expected = "bukkit"; break;
+            default: return false;
+        }
+        for (String value : versions) {
+            String normalized = value.toLowerCase(Locale.ROOT);
+            if (normalized.equals(expected)) return true;
+            if ("bukkit".equals(expected) && normalized.equals("spigot")) return true;
+        }
+        return false;
     }
 
     public static File install(ModFile file, ServerProfile profile, File serverDirectory,
