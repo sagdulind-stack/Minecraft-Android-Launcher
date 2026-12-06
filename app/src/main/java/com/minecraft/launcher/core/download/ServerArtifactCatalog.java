@@ -101,6 +101,12 @@ public final class ServerArtifactCatalog {
         HttpURLConnection c=(HttpURLConnection)url.openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(25000);
         c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (https://github.com/sagdulind-stack/Minecraft-Android-Launcher)");
+        if(!"https".equalsIgnoreCase(c.getURL().getProtocol()) || !allowedMetadataHost(c.getURL().getHost())) {
+            c.disconnect(); throw new SecurityException("Untrusted metadata redirect rejected");
+        }
+        if(!"https".equalsIgnoreCase(c.getURL().getProtocol()) || !allowedMetadataHost(c.getURL().getHost())) {
+            c.disconnect(); throw new SecurityException("Untrusted metadata redirect rejected");
+        }
         try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
             StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
             return new JSONArray(b.toString());
