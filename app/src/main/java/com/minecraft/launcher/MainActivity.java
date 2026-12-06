@@ -1,25 +1,53 @@
 package com.minecraft.launcher;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+import com.minecraft.launcher.core.addons.AddonImporter;
+import com.minecraft.launcher.core.engines.EngineCatalog;
+import com.minecraft.launcher.core.performance.DeviceResourceMonitor;
+import com.minecraft.launcher.core.runtime.RuntimeCompatibility;
+import com.minecraft.launcher.core.server.ServerProfile;
+import com.minecraft.launcher.core.server.ServerRepository;
+import com.minecraft.launcher.core.server.ServerStorage;
+import java.io.File;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "launcher_preferences";
     private static final String DARK = "dark_theme";
+    private static final int PICK_ADDON = 4102;
     private boolean dark;
     private LinearLayout content;
+    private ServerProfile importTarget;
+    private boolean importingResourcePack;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private ServerRepository serverRepository;
+    private ServerStorage serverStorage;
 
     @Override protected void onCreate(Bundle state) {
-        dark = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(DARK, false);
         super.onCreate(state);
+        dark = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(DARK, false);
+        serverRepository = new ServerRepository(this);
+        serverStorage = new ServerStorage(this);
         render("Главная");
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        io.shutdown();
     }
 
     private int bg() { return Color.parseColor(dark ? "#101114" : "#F5F6F8"); }
@@ -40,7 +68,7 @@ public class MainActivity extends Activity {
     private void render(String page) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(16), dp(20), dp(10));
+        root.setPadding(dp(18), dp(12), dp(18), dp(8));
         root.setBackgroundColor(bg());
 
         LinearLayout header = new LinearLayout(this);
@@ -58,10 +86,10 @@ public class MainActivity extends Activity {
         header.addView(theme);
         root.addView(header);
 
-        TextView title = label(page, 28, true);
+        TextView title = label(page, 27, true);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.topMargin = dp(18);
-        titleParams.bottomMargin = dp(12);
+        titleParams.topMargin = dp(12);
+        titleParams.bottomMargin = dp(10);
         root.addView(title, titleParams);
 
         ScrollView scroll = new ScrollView(this);
@@ -76,10 +104,10 @@ public class MainActivity extends Activity {
         for (String item : pages) {
             Button button = new Button(this);
             button.setAllCaps(false);
-            button.setTextSize(9);
+            button.setTextSize(8);
             button.setText(item.equals("Дополнения") ? "Add-ons" : item);
             button.setOnClickListener(v -> render(item));
-            navigation.addView(button, new LinearLayout.LayoutParams(0, dp(52), 1));
+            navigation.addView(button, new LinearLayout.LayoutParams(0, dp(50), 1));
         }
         root.addView(navigation);
         setContentView(root);
@@ -88,52 +116,155 @@ public class MainActivity extends Activity {
     private void populate(String page) {
         switch (page) {
             case "Главная":
-                card("Добро пожаловать", "Управляйте Java- и Bedrock-совместимыми серверами Minecraft с телефона.");
-                card("Мои серверы", "Здесь будут отображаться созданные серверные профили.");
-                card("Состояние устройства", "Мониторинг RAM, CPU и температуры подключается отдельным модулем.");
-                card("Бета-версия", "0.1.0-beta · Разработка продолжается.");
+                card("Добро пожаловать", "Управляйте серверами Minecraft Java Edition и совместимыми Bedrock-движками с телефона.");
+                card("Мои серверы", serverRepository.all().size() + " серверных профилей сохранено на устройстве.");
+                action("Открыть серверы", () -> render("Серверы"));
+                card("Бета-версия", "0.1.0-beta · Исходный проект. APK ещё не собирался.");
                 break;
             case "Серверы":
-                card("Серверные профили", "У каждого сервера будут собственные миры, настройки, логи, плагины, моды и пакеты.");
-                card("Движки", "Vanilla · Paper · Purpur · Folia · Spigot/Bukkit · Fabric · Forge · NeoForge · Quilt · Bedrock-совместимые движки.");
+                card("Мои серверы", "Каждый профиль получает отдельные миры, настройки, плагины, моды, resource packs и behavior packs.");
+                action("＋ Создать сервер", this::showCreateServerDialog);
+                List<ServerProfile> profiles = serverRepository.all();
+                if (profiles.isEmpty()) card("Пока пусто", "Создайте первый серверный профиль. Установка ядра будет следующим действием.");
+                for (ServerProfile profile : profiles) {
+                    card(profile.name, profile.engineId + " · Minecraft " + profile.minecraftVersion + "\n" + profile.dataDirectory);
+                    action("Удалить профиль «" + profile.name + "»", () -> confirmDelete(profile));
+                }
                 break;
             case "Загрузки":
-                card("Каталог версий", "Версии и ядра будут загружаться из официальных источников с проверкой контрольных сумм.");
-                card("Java Runtime", "Подбор Android-совместимой Java Runtime с учётом ABI и требований выбранной версии Minecraft.");
+                card("Каталог движков", "Java: Vanilla, Spigot/Bukkit, Paper, Purpur, Folia, Fabric, Forge, NeoForge, Quilt. Bedrock: совместимые движки при подтверждённой поддержке Android.");
+                card("Проверка Runtime", "Runtime подбирается по ABI и требованиям Minecraft. Само наличие Java-версии не гарантирует Android/Bionic-совместимость.");
+                action("Проверить совместимость Java 21", () -> {
+                    RuntimeCompatibility.Result result = RuntimeCompatibility.assess("1.21.x", 21);
+                    new AlertDialog.Builder(this).setTitle("Проверка устройства")
+                            .setMessage(result.explanation).setPositiveButton("ОК", null).show();
+                });
+                card("Загрузчик", "HTTPS, временный .part-файл и SHA-256-проверка реализованы в сервисном модуле. Каталог конкретных сборок и проверка издательских метаданных ещё требуют подключения.");
                 break;
             case "Дополнения":
-                card("Моды и плагины", "Планируются Modrinth и проверяемые проекты SourceForge с фильтрами совместимости.");
-                card("Marketplace", "Экспериментальный импорт только доступных и разрешённых файлов. DRM и шифрование не обходятся.");
-                card("Импорт", "Выбор .mcaddon и .mcpack через системный файловый диалог Android.");
+                card("Modrinth", "Подключён публичный API поиска проектов и версий без пользовательского API-ключа. Установка ещё требует выбора совместимой версии и типа сервера.");
+                action("Импортировать дополнение в сервер", this::chooseAddonTarget);
+                card("Marketplace", "Экспериментальная схема ограничена доступными пользователю и разрешёнными для переноса файлами. Закрытое хранилище Minecraft и DRM не обходятся.");
                 break;
             case "Ресурсы":
-                card("Мониторинг", "RAM · CPU · температура. Данные будут подключены к системному мониторингу Android.");
-                card("Защита", "При нехватке ресурсов блокируется запуск новых серверов; уже работающие серверы не завершаются автоматически.");
+                card("Мониторинг", "Получение RAM, CPU и термального статуса доступно отдельным сервисом. Показатели температуры зависят от Android и производителя.");
+                action("Снять показатели устройства", this::showResourceSnapshot);
+                card("Защита от перегрузки", "Политика допуска блокирует новые запуски при недостатке ресурсов; она не завершает работающие серверы автоматически.");
                 break;
             default:
-                card("Внешний вид", "Доступны светлая и тёмная темы. Используйте переключатель в верхней части экрана.");
+                card("Внешний вид", "Светлая и тёмная темы. Переключатель находится в верхней части экрана.");
                 card("О приложении", "Minecraft Android Launcher BETA · Android / Java.");
-                card("Безопасность", "Не сохраняем пароли Microsoft. Для файлов используем системные разрешения Android.");
+                card("Безопасность", "Пароли Microsoft не запрашиваются и не сохраняются. Импорт файлов выполняется через системный выбор документов.");
         }
     }
 
+    private void showCreateServerDialog() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        EditText name = new EditText(this); name.setHint("Название сервера");
+        EditText engine = new EditText(this); engine.setHint("Движок: paper, purpur, fabric...");
+        EditText version = new EditText(this); version.setHint("Версия Minecraft, например 1.21.4");
+        form.addView(name); form.addView(engine); form.addView(version);
+        new AlertDialog.Builder(this).setTitle("Новый серверный профиль").setView(form)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Создать", (dialog, which) -> {
+                    String n=name.getText().toString().trim();
+                    String e=engine.getText().toString().trim().toLowerCase();
+                    String v=version.getText().toString().trim();
+                    if(n.isEmpty() || e.isEmpty() || v.isEmpty()) {
+                        Toast.makeText(this,"Заполни все поля",Toast.LENGTH_SHORT).show(); return;
+                    }
+                    try {
+                        ServerProfile profile=serverRepository.create(n,e,v,new File(getFilesDir(),"servers").getAbsolutePath());
+                        serverStorage.createLayout(profile);
+                        Toast.makeText(this,"Профиль создан",Toast.LENGTH_SHORT).show();
+                        render("Серверы");
+                    } catch(Exception ex) {
+                        Toast.makeText(this,"Ошибка: "+ex.getMessage(),Toast.LENGTH_LONG).show();
+                    }
+                }).show();
+    }
+
+    private void confirmDelete(ServerProfile profile) {
+        new AlertDialog.Builder(this).setTitle("Удалить профиль?")
+                .setMessage("Будут удалены профиль и все его локальные данные: "+profile.name)
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Удалить",(d,w)->{
+                    serverStorage.delete(profile);
+                    serverRepository.delete(profile.id);
+                    render("Серверы");
+                }).show();
+    }
+
+    private void chooseAddonTarget() {
+        List<ServerProfile> profiles=serverRepository.all();
+        if(profiles.isEmpty()) {
+            Toast.makeText(this,"Сначала создай серверный профиль",Toast.LENGTH_LONG).show(); return;
+        }
+        String[] names=new String[profiles.size()];
+        for(int i=0;i<profiles.size();i++) names[i]=profiles.get(i).name+" ("+profiles.get(i).engineId+")";
+        new AlertDialog.Builder(this).setTitle("Выбери сервер")
+                .setItems(names,(d,which)->{
+                    importTarget=profiles.get(which);
+                    new AlertDialog.Builder(this).setTitle("Тип дополнения")
+                            .setItems(new String[]{"Resource pack","Behavior pack"},(dialog,index)->{
+                                importingResourcePack=index==0;
+                                Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                intent.setType("*/*");
+                                intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/octet-stream"});
+                                startActivityForResult(intent,PICK_ADDON);
+                            }).show();
+                }).show();
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==PICK_ADDON && resultCode==RESULT_OK && data!=null && data.getData()!=null && importTarget!=null) {
+            Uri uri=data.getData();
+            io.execute(()->{
+                try {
+                    File saved=AddonImporter.importFile(getContentResolver(),uri,serverStorage.directory(importTarget),importingResourcePack);
+                    runOnUiThread(()->Toast.makeText(this,"Импортировано: "+saved.getName(),Toast.LENGTH_LONG).show());
+                } catch(Exception e) {
+                    runOnUiThread(()->Toast.makeText(this,"Не удалось импортировать: "+e.getMessage(),Toast.LENGTH_LONG).show());
+                }
+            });
+        }
+    }
+
+    private void showResourceSnapshot() {
+        Toast.makeText(this,"Считываю показатели…",Toast.LENGTH_SHORT).show();
+        io.execute(()->{
+            DeviceResourceMonitor.Snapshot s=DeviceResourceMonitor.read(this);
+            String ram=String.format(java.util.Locale.US,"%.0f / %.0f MiB свободно / всего",
+                    s.availableRamBytes/1048576.0,s.totalRamBytes/1048576.0);
+            String cpu=s.cpuBusyPercent<0?"недоступно":String.format(java.util.Locale.US,"%.1f%%",s.cpuBusyPercent);
+            String report="RAM: "+ram+"\nCPU: "+cpu+"\nThermal status: "+s.thermalStatus;
+            runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Ресурсы устройства")
+                    .setMessage(report).setPositiveButton("ОК",null).show());
+        });
+    }
+
     private void card(String heading, String body) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(15), dp(16), dp(15));
-        card.setBackgroundColor(panel());
-        card.addView(label(heading, 17, true));
-        TextView description = label(body, 13, false);
-        description.setTextColor(muted());
-        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(-1, -2);
-        descriptionParams.topMargin = dp(7);
-        card.addView(description, descriptionParams);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = dp(12);
-        content.addView(card, params);
+        LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(15),dp(14),dp(15),dp(14)); card.setBackgroundColor(panel());
+        card.addView(label(heading,16,true));
+        TextView description=label(body,13,false); description.setTextColor(muted());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.topMargin=dp(6);
+        card.addView(description,p);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(10);
+        content.addView(card,lp);
+    }
+
+    private void action(String title,Runnable runnable) {
+        Button b=new Button(this); b.setAllCaps(false); b.setText(title); b.setOnClickListener(v->runnable.run());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.bottomMargin=dp(10);
+        content.addView(b,p);
     }
 
     private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+        return (int)(value*getResources().getDisplayMetrics().density+0.5f);
     }
 }
