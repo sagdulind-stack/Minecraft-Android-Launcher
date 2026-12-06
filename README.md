@@ -22,6 +22,11 @@ Android GUI project for managing Minecraft Java Edition servers and Bedrock-comp
 
 Spigot/BuildTools, Fabric, Forge, NeoForge, Quilt and Bedrock engines require separate installer workflows and platform checks. They are catalogued but not falsely presented as ready-to-install.
 
+## Official download APIs
+- Mojang Java server metadata: `piston-meta.mojang.com` version manifest.
+- Paper/Folia: current PaperMC Fill API v3 (`fill.papermc.io`); the retired PaperMC v2 endpoint is not used.
+- Purpur: official `api.purpurmc.org` v2 API.
+
 ## Important limitations
 - Not release-ready; no compatible Android Java runtime is bundled.
 - A downloaded server JAR cannot start until a compatible runtime is installed and selected.
