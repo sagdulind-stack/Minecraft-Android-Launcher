@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** Runtime metadata only. Actual runtime packages must be separately audited and downloaded. */
+/** Candidate runtime targets only; none of these runtimes is bundled, installed or validated by this class. */
 public final class RuntimeCatalog {
     public static final class RuntimeTarget {
         public final int javaMajor;
@@ -17,7 +17,6 @@ public final class RuntimeCatalog {
         return Collections.unmodifiableList(Arrays.asList(
             new RuntimeTarget(17,"arm64-v8a","Android/Bionic"),
             new RuntimeTarget(21,"arm64-v8a","Android/Bionic"),
-            new RuntimeTarget(25,"arm64-v8a","Android/Bionic"),
             new RuntimeTarget(17,"x86_64","Android/Bionic"),
             new RuntimeTarget(21,"x86_64","Android/Bionic")
         ));
