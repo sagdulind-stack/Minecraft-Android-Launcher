@@ -4,33 +4,33 @@ Android GUI project for managing Minecraft Java Edition servers and Bedrock-comp
 
 ## Current implementation
 - Java Android app shell with light/dark theme switch.
-- Main sections: Home, Servers, Downloads, Add-ons, Resources, Settings.
-- Persistent server profile metadata in app-private SharedPreferences.
-- Per-server private folders for worlds, plugins, mods, packs, config, logs and downloads.
-- Server profile creation and deletion UI.
-- User-selected Bedrock pack archive import with path traversal and expanded-size limits.
-- Device ABI detection and runtime compatibility hints.
-- Device RAM/CPU/thermal telemetry (best effort).
-- Modrinth public API search/version metadata client.
-- Official Mojang Vanilla metadata, PaperMC Paper/Folia and Purpur artifact metadata adapters.
-- HTTPS downloader with SHA-1/SHA-256 verification when publisher hashes are available.
-- Experimental Java process manager contract; it requires a compatible Android/Bionic runtime and verified server JAR.
+- Home, Servers, Downloads, Add-ons, Resources and Settings sections.
+- Persistent server profile metadata, create/delete UI and isolated private folders.
+- Modrinth public API search and compatibility-filtered add-on installation.
+- User-selected Bedrock pack archive import with ZIP path traversal and size protections.
+- Device ABI detection and conservative runtime compatibility hints.
+- Best-effort RAM/CPU/thermal telemetry.
+- Official Mojang Vanilla, PaperMC Paper/Folia and Purpur metadata adapters.
+- HTTPS downloads with SHA-1/SHA-256 verification when publishers provide hashes.
+- Initial server artifact installation for Vanilla, Paper, Folia and Purpur.
+- Experimental Java process manager contract requiring an installed Android/Bionic runtime and verified server JAR.
 
 ## Supported direct server artifact installers at this stage
 - Vanilla server JAR from official Mojang version metadata.
 - Paper and Folia builds from official PaperMC API.
 - Purpur builds from official Purpur API.
 
-Other catalogued engines (Spigot/BuildTools, Fabric, Forge, NeoForge, Quilt and Bedrock engines) need engine-specific installers or platform compatibility work before installation is enabled. The app intentionally does not download an arbitrary JAR for those entries.
+Spigot/BuildTools, Fabric, Forge, NeoForge, Quilt and Bedrock engines require separate installer workflows and platform checks. They are catalogued but not falsely presented as ready-to-install.
 
 ## Important limitations
-- This is not yet a release-ready launcher. A compatible Android Java runtime distribution is not bundled.
+- Not release-ready; no compatible Android Java runtime is bundled.
 - A downloaded server JAR cannot start until a compatible runtime is installed and selected.
-- Android may restrict long-running server processes; process supervision/foreground service and device-specific testing remain.
-- Official Bedrock Dedicated Server binaries are not assumed to run on Android. Third-party Bedrock-compatible engines must be checked individually.
+- Persistent foreground process supervision, logs and start/stop UI remain to be implemented.
+- Android may restrict long-running server processes.
+- Official Bedrock Dedicated Server binaries are not assumed to run on Android.
 - Marketplace content is not extracted from Minecraft private storage. Only user-selected, readable and legally transferable archives may be imported. DRM/encryption is not bypassed.
-- SourceForge catalog integration, Microsoft OAuth registration/flow and Marketplace entitlement APIs are not implemented.
-- Thermal sensor readings vary by device; Android may provide only a thermal status rather than degrees Celsius.
+- SourceForge catalog integration and Microsoft OAuth registration/flow are not implemented.
+- Thermal sensor readings vary by device; Android may provide a thermal status rather than degrees Celsius.
 
 ## Build status
 **No Gradle build, compilation, APK or AAB has been run.** Build only after the project owner explicitly authorizes it.
