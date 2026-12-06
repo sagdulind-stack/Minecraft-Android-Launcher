@@ -20,6 +20,7 @@ import java.util.zip.ZipInputStream;
 public final class AddonImporter {
     private static final long MAX_UNPACKED = 512L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 10000;
+    private static final long MAX_MANIFEST_BYTES = 2L * 1024L * 1024L;
     private static final class Budget { long bytes; int entries; }
     private AddonImporter() {}
 
@@ -111,6 +112,8 @@ public final class AddonImporter {
     }
 
     private static boolean manifestIsResourcePack(File manifest,boolean hint) throws Exception {
+        if (!manifest.isFile() || manifest.length() > MAX_MANIFEST_BYTES)
+            throw new IllegalArgumentException("Bedrock manifest exceeds 2 MiB or is not a regular file");
         byte[] bytes;
         try(FileInputStream in=new FileInputStream(manifest)) {
             java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
