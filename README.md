@@ -7,6 +7,7 @@ Android GUI project for managing Minecraft Java Edition servers and Bedrock-comp
 - Home, Servers, Downloads, Add-ons, Resources and Settings sections.
 - Persistent server profile metadata, create/delete UI, isolated private folders and explicit per-server EULA consent.
 - Modrinth public API search and compatibility-filtered add-on installation.
+- CurseForge official Minecraft catalogue client and UI; requires a separately approved CurseForge API key, stored encrypted with Android Keystore.
 - User-selected .mcpack/.mcaddon Bedrock pack import with nested archive extraction, manifest routing, ZIP path traversal and size protections.
 - Experimental Marketplace file picker for content already exported and accessible to Android.
 - Device ABI detection and conservative runtime compatibility hints.
