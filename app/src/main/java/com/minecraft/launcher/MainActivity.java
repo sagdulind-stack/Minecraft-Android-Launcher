@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
             case "Дополнения":
                 card("Modrinth", "Поиск проектов и установка подходящих файлов без пользовательского API-ключа. Совместимость проверяется по версии Minecraft и загрузчику.");
                 action("Найти мод или плагин на Modrinth", this::showModrinthSearch);
+                action("Найти мод или плагин на CurseForge", () -> startActivity(new Intent(this, CurseForgeActivity.class)));
                 action("Импортировать дополнение в сервер", this::chooseAddonTarget);
                 card("Marketplace", "Эксперимент: можно попробовать выбрать через системный файловый диалог уже экспортированный и доступный файл. Автоматическое сканирование закрытой библиотеки Minecraft и обход DRM не выполняются.");
                 action("Попробовать импорт Marketplace-файла", this::chooseAddonTarget);
