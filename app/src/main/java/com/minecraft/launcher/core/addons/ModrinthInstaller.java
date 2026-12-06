@@ -29,6 +29,10 @@ public final class ModrinthInstaller {
         }
         if(selected==null) throw new IllegalStateException("No release explicitly matches Minecraft "
                 +server.minecraftVersion+" and loader "+engine);
+        if(selected.sha256==null || selected.sha256.trim().isEmpty())
+            throw new SecurityException("Modrinth did not provide SHA-256 for the selected file; installation is blocked.");
+        if(selected.downloadUrl==null || selected.downloadUrl.trim().isEmpty())
+            throw new IllegalStateException("Modrinth did not provide a direct download URL.");
         String folder;
         switch(projectType) {
             case "plugin": folder="plugins"; break;
