@@ -19,7 +19,7 @@ This document records the source-only review. It is not a build or a claim that 
 3. **CurseForge credential:** the official API and download CDN require an approved API key. The repository intentionally contains no shared secret. The owner must apply for and configure a valid key; until then CurseForge cannot perform live searches/downloads.
 4. **Engine installers:** direct installation exists only for Vanilla, Paper, Folia and Purpur. Fabric, Forge, NeoForge, Quilt, Spigot/BuildTools and PowerNukkitX need their own tested installation/launch recipes.
 5. **Bedrock:** official Bedrock Dedicated Server is not enabled for Android; third-party engine and imported pack compatibility is not validated.
-6. **Marketplace:** no official public entitlement/library workflow is available in this app. No private-storage scanning, decryption or DRM bypass.
+6. **Marketplace:** no official public entitlement/library workflow is available in this app. The picker imports readable user-selected archives only; ownership and transfer rights are not verified. No private-storage scanning, decryption or DRM bypass.
 7. **Source quality checks:** no automated unit/instrumentation tests are configured. No Gradle build, Java compilation, lint, APK/AAB or on-device test has been run, per owner instruction.
 
 ## Static review checklist
