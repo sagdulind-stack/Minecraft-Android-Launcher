@@ -23,6 +23,14 @@ This document records the source-only review. It is not a build or a claim that 
 7. **Source quality checks:** no automated unit/instrumentation tests are configured. No Gradle build, Java compilation, lint, APK/AAB or on-device test has been run, per owner instruction.
 
 ## Static review checklist
+Five source-only review passes were performed; this is not equivalent to compiler, lint or runtime verification.
+
+1. Repository inventory: all 40 tracked files, 22 Java sources, manifest and Gradle configuration checked; no tests, wrapper or CI workflow exists.
+2. Structural source scan: all 22 Java files were fetched and checked for balanced braces, brackets, parentheses, comments and string/character literals.
+3. Security review: HTTPS endpoints, redirect handling, host allowlists, file size caps, publisher checksums, encrypted API-key storage and archive extraction limits reviewed.
+4. Integration review: activity registration, navigation actions, API model fields, loader filters, per-server paths and installer call chains reviewed.
+5. Lifecycle/release review: runtime execution constraints, process supervision gaps, engine coverage and docs/source consistency reviewed.
+
 - Project tree and manifest/Gradle configuration reviewed.
 - Java source structure, imports, Android API level assumptions and method call sites reviewed.
 - Network trust boundaries, HTTPS redirects, download size caps, checksums and API-key handling reviewed.
