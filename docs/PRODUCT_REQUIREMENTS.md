@@ -33,7 +33,7 @@
 
 ## Add-ons
 - Modrinth public API without user API key where possible
-- SourceForge search only with project and compatibility verification
+- CurseForge search through its official API or another explicitly permitted official access method; verify Minecraft game, edition, version, loader and file compatibility
 - Per-server plugins/mods/add-ons folders
 - Import user-selected .mcaddon/.mcpack using Android Storage Access Framework
 
