@@ -129,6 +129,8 @@ public class MainActivity extends Activity {
                 if (profiles.isEmpty()) card("Пока пусто", "Создайте первый серверный профиль. Установка ядра будет следующим действием.");
                 for (ServerProfile profile : profiles) {
                     card(profile.name, profile.engineId + " · Minecraft " + profile.minecraftVersion + "\n" + profile.dataDirectory);
+                    action("Установить ядро · " + profile.name, () -> installServerCore(profile));
+                    action("Импортировать add-on · " + profile.name, () -> importAddonFor(profile));
                     action("Удалить профиль «" + profile.name + "»", () -> confirmDelete(profile));
                 }
                 break;
