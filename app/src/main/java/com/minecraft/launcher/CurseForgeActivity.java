@@ -2,6 +2,8 @@ package com.minecraft.launcher;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -62,6 +64,24 @@ public class CurseForgeActivity extends Activity {
         save.setText("Сохранить API key");
         save.setOnClickListener(v -> saveKey());
         root.addView(save);
+        Button getKey = new Button(this);
+        getKey.setText("Открыть портал CurseForge API");
+        getKey.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://console.curseforge.com/"))));
+        root.addView(getKey);
+        Button clearKey = new Button(this);
+        clearKey.setText("Удалить сохранённый API key");
+        clearKey.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Удалить ключ?")
+                .setMessage("Сохранённый ключ CurseForge будет удалён с устройства.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Удалить", (dialog,which) -> {
+                    CurseForgeKeyStore.clear(this);
+                    apiKey = null;
+                    status.setText("API key удалён.");
+                    toast("Ключ удалён");
+                }).show());
+        root.addView(clearKey);
 
         servers = new Spinner(this);
         String[] names = new String[profiles.size()];
