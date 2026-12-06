@@ -2,6 +2,9 @@ package com.minecraft.launcher.core.server;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -9,11 +12,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * Production use still requires a foreground service and lifecycle recovery.
  */
 public final class ServerProcessManager {
-    private final ConcurrentHashMap<String, Process> processes = new ConcurrentHashMap<>();
+    private static final class RunningServer {
+        final Process process;
+        final OutputStream console;
+        RunningServer(Process process) { this.process=process; this.console=process.getOutputStream(); }
+    }
+    private final ConcurrentHashMap<String, RunningServer> processes = new ConcurrentHashMap<>();
 
     public synchronized void start(ServerProfile profile, File javaExecutable, File serverJar,
                                    File workingDirectory, String maxMemory) throws IOException {
-        if (processes.containsKey(profile.id) && processes.get(profile.id).isAlive())
+        RunningServer current=processes.get(profile.id);
+        if (current!=null && current.process.isAlive())
             throw new IllegalStateException("Server is already running");
         if (javaExecutable == null || !javaExecutable.isFile() || !javaExecutable.canExecute())
             throw new IllegalStateException("Compatible Java runtime is not installed");
@@ -35,20 +44,30 @@ public final class ServerProcessManager {
         builder.redirectErrorStream(true);
         builder.redirectOutput(ProcessBuilder.Redirect.appendTo(logFile));
         Process process = builder.start();
-        processes.put(profile.id, process);
+        processes.put(profile.id, new RunningServer(process));
     }
 
     public synchronized boolean isRunning(String profileId) {
-        Process process = processes.get(profileId);
-        if (process == null) return false;
-        if (!process.isAlive()) processes.remove(profileId);
-        return process.isAlive();
+        RunningServer running = processes.get(profileId);
+        if (running == null) return false;
+        if (!running.process.isAlive()) processes.remove(profileId);
+        return running.process.isAlive();
     }
 
     public synchronized void stop(String profileId) {
-        Process process = processes.get(profileId);
-        if (process == null) return;
-        process.destroy();
-        processes.remove(profileId);
+        RunningServer running = processes.get(profileId);
+        if (running == null) return;
+        Process process=running.process;
+        if (!process.isAlive()) { processes.remove(profileId); return; }
+        try {
+            running.console.write("stop\n".getBytes(StandardCharsets.UTF_8));
+            running.console.flush();
+            if (!process.waitFor(20, TimeUnit.SECONDS)) {
+                process.destroy();
+                if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
+            }
+        } catch (Exception e) {
+            process.destroy();
+        } finally { processes.remove(profileId); }
     }
 }
