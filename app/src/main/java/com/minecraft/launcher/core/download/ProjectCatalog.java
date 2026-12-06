@@ -78,6 +78,10 @@ public final class ProjectCatalog {
 
     private static JSONObject getJson(String address) throws Exception {
         HttpURLConnection c=open(address);
+        try {
+            if(c.getResponseCode()<200 || c.getResponseCode()>=300) throw new IllegalStateException("Modrinth API HTTP "+c.getResponseCode());
+            if(!"https".equalsIgnoreCase(c.getURL().getProtocol()) || !"api.modrinth.com".equalsIgnoreCase(c.getURL().getHost())) throw new SecurityException("Unexpected Modrinth API redirect");
+        } catch(Exception e) { c.disconnect(); throw e; }
         try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
             StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
             return new JSONObject(b.toString());
@@ -86,6 +90,10 @@ public final class ProjectCatalog {
 
     private static JSONArray getArray(String address) throws Exception {
         HttpURLConnection c=open(address);
+        try {
+            if(c.getResponseCode()<200 || c.getResponseCode()>=300) throw new IllegalStateException("Modrinth API HTTP "+c.getResponseCode());
+            if(!"https".equalsIgnoreCase(c.getURL().getProtocol()) || !"api.modrinth.com".equalsIgnoreCase(c.getURL().getHost())) throw new SecurityException("Unexpected Modrinth API redirect");
+        } catch(Exception e) { c.disconnect(); throw e; }
         try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
             StringBuilder b=new StringBuilder(); String line; while((line=r.readLine())!=null)b.append(line);
             return new JSONArray(b.toString());
@@ -98,6 +106,7 @@ public final class ProjectCatalog {
             throw new SecurityException("Only the official Modrinth API host is allowed");
         HttpURLConnection c=(HttpURLConnection)url.openConnection();
         c.setConnectTimeout(12000); c.setReadTimeout(20000);
+        c.setInstanceFollowRedirects(false);
         c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (Android)");
         return c;
     }
