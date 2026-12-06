@@ -200,8 +200,19 @@ public final class CurseForgeCatalog {
         if (!hex(digest.digest()).equalsIgnoreCase(expectedSha1)) {
             part.delete(); throw new SecurityException("CurseForge SHA-1 verification failed");
         }
-        if (destination.exists() && !destination.delete()) { part.delete(); throw new IllegalStateException("Cannot replace existing file"); }
-        if (!part.renameTo(destination)) { part.delete(); throw new IllegalStateException("Cannot finalize downloaded file"); }
+        try {
+            try {
+                java.nio.file.Files.move(part.toPath(), destination.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+                java.nio.file.Files.move(part.toPath(), destination.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception e) {
+            part.delete();
+            throw new IllegalStateException("Cannot finalize CurseForge download", e);
+        }
     }
 
     private static boolean allowedCdn(String host) {
