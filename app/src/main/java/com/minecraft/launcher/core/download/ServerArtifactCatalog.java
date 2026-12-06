@@ -84,6 +84,13 @@ public final class ServerArtifactCatalog {
         return URLEncoder.encode(value,"UTF-8");
     }
 
+    private static boolean allowedMetadataHost(String host) {
+        String h=host.toLowerCase(java.util.Locale.ROOT);
+        return h.equals("piston-meta.mojang.com") || h.equals("piston-data.mojang.com")
+                || h.equals("launcher.mojang.com") || h.equals("fill.papermc.io")
+                || h.equals("api.purpurmc.org");
+    }
+
     private static JSONArray getArray(String address) throws Exception {
         URL url=new URL(address);
         if(!"https".equalsIgnoreCase(url.getProtocol())) throw new SecurityException("HTTPS required");
@@ -102,7 +109,8 @@ public final class ServerArtifactCatalog {
 
     private static JSONObject getJson(String address) throws Exception {
         URL url=new URL(address);
-        if(!"https".equalsIgnoreCase(url.getProtocol())) throw new SecurityException("HTTPS required");
+        if(!"https".equalsIgnoreCase(url.getProtocol()) || !allowedMetadataHost(url.getHost()))
+            throw new SecurityException("Untrusted official metadata host");
         HttpURLConnection c=(HttpURLConnection)url.openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(25000);
         c.setRequestProperty("User-Agent","Minecraft-Android-Launcher/0.1.0-beta (https://github.com/sagdulind-stack/Minecraft-Android-Launcher)");
