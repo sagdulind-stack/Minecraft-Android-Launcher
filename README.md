@@ -5,12 +5,13 @@ Android GUI project for managing Minecraft Java Edition servers and Bedrock-comp
 ## Current implementation
 - Java Android app shell with light/dark theme switch.
 - Home, Servers, Downloads, Add-ons, Resources and Settings sections.
-- Persistent server profile metadata, create/delete UI and isolated private folders.
+- Persistent server profile metadata, create/delete UI, isolated private folders and explicit per-server EULA consent.
 - Modrinth public API search and compatibility-filtered add-on installation.
 - User-selected Bedrock pack archive import with ZIP path traversal and size protections.
+- Experimental Marketplace file picker for content already exported and accessible to Android.
 - Device ABI detection and conservative runtime compatibility hints.
 - Best-effort RAM/CPU/thermal telemetry.
-- Official Mojang Vanilla, PaperMC Paper/Folia and Purpur metadata adapters.
+- Official Mojang Vanilla, current PaperMC Fill API v3 Paper/Folia and Purpur metadata adapters.
 - HTTPS downloads with SHA-1/SHA-256 verification when publishers provide hashes.
 - Initial server artifact installation for Vanilla, Paper, Folia and Purpur.
 - Experimental Java process manager contract requiring an installed Android/Bionic runtime and verified server JAR.
