@@ -315,7 +315,10 @@ public class MainActivity extends Activity {
                 .setMessage("Будут удалены профиль и все его локальные данные: "+profile.name)
                 .setNegativeButton("Отмена",null)
                 .setPositiveButton("Удалить",(d,w)->{
-                    serverStorage.delete(profile);
+                    if (!serverStorage.delete(profile)) {
+                        Toast.makeText(this,"Не удалось полностью удалить данные сервера. Профиль сохранён.",Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     serverRepository.delete(profile.id);
                     render("Серверы");
                 }).show();
