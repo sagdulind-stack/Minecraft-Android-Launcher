@@ -16,7 +16,7 @@
 - HTTPS download with optional publisher SHA-1/SHA-256 verification and temporary-file finalization.
 - Best-effort RAM, CPU busy percentage and Android thermal-status telemetry.
 - Server process manager contract that refuses to start without an executable compatible runtime and installed server JAR.
-- Marketplace file-import experiment is exposed through Android's system picker; policy rejects inaccessible, encrypted/DRM-protected or non-transferable content.
+- Marketplace file-import experiment is exposed through Android's system picker. The app cannot verify ownership or transfer rights; it does not decrypt protected content or bypass DRM, and the user remains responsible for ensuring the selected archive is transferable.
 
 ## Not complete / blocked
 - No audited Android/Bionic Java runtime package is selected, licensed, bundled or installed.
