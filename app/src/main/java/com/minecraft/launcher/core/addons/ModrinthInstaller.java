@@ -17,7 +17,8 @@ public final class ModrinthInstaller {
         String engine=server.engineId.toLowerCase(java.util.Locale.ROOT);
         for(ProjectCatalog.VersionFile version:versions) {
             if(!version.gameVersions.contains(server.minecraftVersion)) continue;
-            boolean loaderMatch=version.loaders.contains(engine);
+            boolean loaderMatch="resourcepack".equals(projectType) || "datapack".equals(projectType)
+                    || version.loaders.contains(engine);
             if(!loaderMatch && ("paper".equals(engine)||"purpur".equals(engine)||"folia".equals(engine)||"spigot".equals(engine)||"bukkit".equals(engine)))
                 loaderMatch=version.loaders.contains("paper")||version.loaders.contains("purpur")
                         ||version.loaders.contains("spigot")||version.loaders.contains("bukkit");
