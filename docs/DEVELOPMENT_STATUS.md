@@ -6,7 +6,7 @@
 - Persistent server profile metadata and create/delete UI.
 - Per-server explicit Minecraft Java EULA consent dialog and launch-time consent gate.
 - Isolated server directory layout: world, plugins, mods, resource_packs, behavior_packs, datapacks, config, logs, runtime and downloads.
-- Server-specific add-on import action using Android Storage Access Framework.
+- Server-specific add-on import action using Android Storage Access Framework; imports .mcpack and nested .mcaddon archives.
 - ZIP extraction protections: canonical path validation, entry limit, expanded-size limit and manifest requirement.
 - Runtime ABI detection and conservative Java compatibility hints.
 - Modrinth public API search UI, version compatibility filtering and SHA-256 verified file installation for supported project types.
