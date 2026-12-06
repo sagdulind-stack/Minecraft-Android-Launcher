@@ -19,6 +19,7 @@ import com.minecraft.launcher.core.performance.DeviceResourceMonitor;
 import com.minecraft.launcher.core.runtime.RuntimeCompatibility;
 import com.minecraft.launcher.core.server.ServerProfile;
 import com.minecraft.launcher.core.server.ServerRepository;
+import com.minecraft.launcher.core.server.ServerInstallCoordinator;
 import com.minecraft.launcher.core.server.ServerStorage;
 import java.io.File;
 import java.util.List;
@@ -183,6 +184,39 @@ public class MainActivity extends Activity {
                     } catch(Exception ex) {
                         Toast.makeText(this,"Ошибка: "+ex.getMessage(),Toast.LENGTH_LONG).show();
                     }
+                }).show();
+    }
+
+    private void installServerCore(ServerProfile profile) {
+        new AlertDialog.Builder(this).setTitle("Установить серверное ядро?")
+                .setMessage("Источник будет выбран по типу ядра: официальный Mojang, PaperMC или Purpur. Загрузка выполняется в папку этого сервера.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Установить", (d,w) -> {
+                    Toast.makeText(this, "Загрузка началась…", Toast.LENGTH_SHORT).show();
+                    io.execute(() -> {
+                        try {
+                            ServerInstallCoordinator.Result result = ServerInstallCoordinator.install(
+                                    profile, serverStorage.directory(profile));
+                            runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Ядро загружено")
+                                    .setMessage(result.message + "\\n" + result.jar.getAbsolutePath())
+                                    .setPositiveButton("ОК", null).show());
+                        } catch (Exception e) {
+                            runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Не удалось установить ядро")
+                                    .setMessage(e.getMessage()).setPositiveButton("ОК", null).show());
+                        }
+                    });
+                }).show();
+    }
+
+    private void importAddonFor(ServerProfile profile) {
+        importTarget = profile;
+        new AlertDialog.Builder(this).setTitle("Тип дополнения")
+                .setItems(new String[]{"Resource pack", "Behavior pack"}, (dialog,index) -> {
+                    importingResourcePack = index == 0;
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    startActivityForResult(intent, PICK_ADDON);
                 }).show();
     }
 
