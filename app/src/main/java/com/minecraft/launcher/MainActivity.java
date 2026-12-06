@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
             try {
                 File saved=ModrinthInstaller.install(project.id,profile,project.projectType,serverStorage.directory(profile));
                 runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Дополнение установлено")
-                        .setMessage(project.title+"\\n"+saved.getAbsolutePath())
+                        .setMessage(project.title+"\n"+saved.getAbsolutePath())
                         .setPositiveButton("ОК",null).show());
             } catch(Exception e) {
                 runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Не удалось установить")
@@ -274,7 +274,7 @@ public class MainActivity extends Activity {
                             ServerInstallCoordinator.Result result = ServerInstallCoordinator.install(
                                     profile, serverStorage.directory(profile));
                             runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Ядро загружено")
-                                    .setMessage(result.message + "\\n" + result.jar.getAbsolutePath())
+                                    .setMessage(result.message + "\n" + result.jar.getAbsolutePath())
                                     .setPositiveButton("ОК", null).show());
                         } catch (Exception e) {
                             runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Не удалось установить ядро")
@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
 
     private void confirmEula(ServerProfile profile) {
         new AlertDialog.Builder(this).setTitle("Minecraft End User License Agreement")
-                .setMessage("Перед запуском Java-сервера необходимо прочитать официальное соглашение Minecraft и самостоятельно подтвердить согласие. Открой официальный текст EULA: https://aka.ms/MinecraftEULA\\n\\nПодтверждение запишет eula=true только для этого серверного профиля.")
+                .setMessage("Перед запуском Java-сервера необходимо прочитать официальное соглашение Minecraft и самостоятельно подтвердить согласие. Открой официальный текст EULA: https://aka.ms/MinecraftEULA\n\nПодтверждение запишет eula=true только для этого серверного профиля.")
                 .setNegativeButton("Не согласен", null)
                 .setPositiveButton("Я прочитал и согласен", (dialog,which) -> {
                     try {
