@@ -11,6 +11,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.minecraft.launcher.core.addons.AddonImporter;
@@ -230,14 +232,17 @@ public class MainActivity extends Activity {
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), 0);
         EditText name = new EditText(this); name.setHint("Название сервера");
-        EditText engine = new EditText(this); engine.setHint("Движок: paper, purpur, fabric...");
+        Spinner engine = new Spinner(this);
+        java.util.ArrayList<String> engineIds = new java.util.ArrayList<>();
+        for (EngineCatalog.Engine item : EngineCatalog.all()) engineIds.add(item.id);
+        engine.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, engineIds));
         EditText version = new EditText(this); version.setHint("Версия Minecraft, например 1.21.4");
         form.addView(name); form.addView(engine); form.addView(version);
         new AlertDialog.Builder(this).setTitle("Новый серверный профиль").setView(form)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Создать", (dialog, which) -> {
                     String n=name.getText().toString().trim();
-                    String e=engine.getText().toString().trim().toLowerCase();
+                    String e=String.valueOf(engine.getSelectedItem()).trim().toLowerCase();
                     String v=version.getText().toString().trim();
                     if(n.isEmpty() || e.isEmpty() || v.isEmpty()) {
                         Toast.makeText(this,"Заполни все поля",Toast.LENGTH_SHORT).show(); return;
